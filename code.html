@@ -198,6 +198,18 @@
           </div>
 
           <label class="flex flex-col gap-2">
+            <span class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Number of votes</span>
+            <select class="w-full px-3 py-2 text-sm focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron">
+              <option selected>Any number of votes</option>
+              <option>0–50 votes</option>
+              <option>51–200 votes</option>
+              <option>201–500 votes</option>
+              <option>501–1,000 votes</option>
+              <option>1,001 or more votes</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-2">
             <span class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Additional preferences</span>
             <textarea id="notes-input-fallback" rows="3" maxlength="500" placeholder="Optional notes such as family-friendly or quick service" class="w-full px-3 py-2 text-sm resize-none placeholder:text-mute focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron"></textarea>
             <span id="notes-count-fallback" class="text-xs text-mute text-right tabular-nums">0 / 500</span>

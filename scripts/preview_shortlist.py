@@ -16,7 +16,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.config import BUDGET_MEDIUM_MAX, BUDGET_MEDIUM_MIN
-from src.filter import budget_for_cost, cuisine_matches, filter_restaurants, load_restaurants
+from src.filter import (
+    budget_for_cost,
+    cuisine_matches,
+    filter_restaurants,
+    load_restaurants,
+    votes_in_range,
+)
 from src.models import FilterOutcome, Preference
 
 CASES: dict[str, Preference] = {
@@ -38,6 +44,13 @@ CASES: dict[str, Preference] = {
         budget="medium",
         cuisine="Chinese",
         min_rating=5.0,
+    ),
+    "vote_range": Preference(
+        location="Indiranagar",
+        budget="medium",
+        cuisine="Any",
+        min_rating=3.5,
+        vote_range="1001_plus",
     ),
 }
 
@@ -99,6 +112,22 @@ def check_impossible_cuisine(preference: Preference, outcome: FilterOutcome) -> 
     return errors
 
 
+def check_vote_range(preference: Preference, outcome: FilterOutcome) -> list[str]:
+    errors: list[str] = []
+    if not outcome.candidates:
+        errors.append("expected a non-empty shortlist for the popular vote range")
+    if outcome.relaxations:
+        errors.append(f"expected no relaxation, got {outcome.relaxations}")
+    for card in outcome.candidates:
+        if not votes_in_range(card.votes, preference.vote_range):
+            errors.append(f"{card.id} votes {card.votes} are outside {preference.vote_range}")
+        if card.location != preference.location:
+            errors.append(f"{card.id} location {card.location!r} is outside {preference.location}")
+        if card.rating < preference.min_rating:
+            errors.append(f"{card.id} rating {card.rating} is below {preference.min_rating}")
+    return errors
+
+
 def check_empty(_preference: Preference, outcome: FilterOutcome) -> list[str]:
     errors: list[str] = []
     if outcome.candidates:
@@ -115,6 +144,7 @@ CHECKS = {
     "common": check_common,
     "impossible_cuisine": check_impossible_cuisine,
     "empty": check_empty,
+    "vote_range": check_vote_range,
 }
 
 
@@ -140,7 +170,7 @@ def parse_args() -> argparse.Namespace:
         "--case",
         choices=["all", *CASES],
         default="all",
-        help="Which preference to run. Default runs all three Phase 2 checks.",
+        help="Which preference to run. Default runs all Phase 2 checks.",
     )
     return parser.parse_args()
 

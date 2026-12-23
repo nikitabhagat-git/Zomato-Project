@@ -6,9 +6,16 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from src.config import DEFAULT_MIN_RATING, EXTRA_PREFERENCE_CAP
+from src.config import (
+    DEFAULT_MIN_RATING,
+    DEFAULT_VOTE_RANGE,
+    EXTRA_PREFERENCE_CAP,
+    VOTE_RANGE_BOUNDS,
+    VOTE_RANGE_CHOICES,
+)
 
 Budget = Literal["low", "medium", "high"]
+VoteRange = Literal["any", "0_50", "51_200", "201_500", "501_1000", "1001_plus"]
 
 ANY_LOCATION_LABELS = frozenset(
     {
@@ -18,6 +25,21 @@ ANY_LOCATION_LABELS = frozenset(
     }
 )
 ANY_CUISINE_LABELS = frozenset({"any"})
+
+
+def _vote_range_lookup() -> dict[str, str]:
+    lookup: dict[str, str] = {}
+    for key, label in VOTE_RANGE_CHOICES:
+        lookup[key] = key
+        folded = label.casefold()
+        lookup[folded] = key
+        lookup[folded.replace("–", "-").replace("—", "-")] = key
+    lookup["any number of votes"] = DEFAULT_VOTE_RANGE
+    lookup["any votes"] = DEFAULT_VOTE_RANGE
+    return lookup
+
+
+VOTE_RANGE_LOOKUP = _vote_range_lookup()
 
 
 def _clean_text(value: object) -> str:
@@ -33,6 +55,7 @@ class Preference(BaseModel):
     budget: Budget
     cuisine: str = "any"
     min_rating: float = Field(default=DEFAULT_MIN_RATING, ge=0, le=5)
+    vote_range: VoteRange = DEFAULT_VOTE_RANGE
     additional_preferences: str = ""
 
     @field_validator("location", mode="before")
@@ -58,6 +81,25 @@ class Preference(BaseModel):
             return value.strip().casefold()
         return value
 
+    @field_validator("vote_range", mode="before")
+    @classmethod
+    def normalize_vote_range(cls, value: object) -> str:
+        if value is None:
+            return DEFAULT_VOTE_RANGE
+        text = _clean_text(value)
+        if not text:
+            return DEFAULT_VOTE_RANGE
+        key = VOTE_RANGE_LOOKUP.get(text) or VOTE_RANGE_LOOKUP.get(text.casefold())
+        if key is None:
+            folded = text.casefold().replace("–", "-").replace("—", "-")
+            key = VOTE_RANGE_LOOKUP.get(folded)
+        if key is None or key not in VOTE_RANGE_BOUNDS:
+            raise ValueError(
+                "vote_range must be one of: "
+                + ", ".join(item[0] for item in VOTE_RANGE_CHOICES)
+            )
+        return key
+
     @field_validator("additional_preferences", mode="before")
     @classmethod
     def cap_additional_preferences(cls, value: object) -> str:
@@ -71,6 +113,10 @@ class Preference(BaseModel):
     @property
     def constrains_cuisine(self) -> bool:
         return self.cuisine != "any"
+
+    @property
+    def constrains_votes(self) -> bool:
+        return self.vote_range != DEFAULT_VOTE_RANGE
 
 
 class Candidate(BaseModel):

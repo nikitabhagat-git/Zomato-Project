@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bangalore Picks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="page">
+    <header class="bp-header">
+      <p class="bp-eyebrow">Bangalore dining</p>
+      <h1 class="bp-title">Bangalore Picks</h1>
+      <p class="bp-subtitle">Recommendations from the Bangalore Zomato dataset</p>
+    </header>
+
+    <main class="layout">
+      <aside class="bp-glass form-panel">
+        <form id="preferences" class="form">
+          <div class="bp-form-head">
+            <p class="bp-eyebrow">Preferences</p>
+            <h2>Find a table</h2>
+          </div>
+
+          <label class="field">
+            <span>Location</span>
+            <select id="location" name="location">
+              <option>Any locality in Bangalore</option>
+            </select>
+          </label>
+
+          <div class="field">
+            <span>Budget</span>
+            <div class="budget" role="group" aria-label="Budget for two">
+              <button type="button" class="budget-btn" data-budget="low" aria-pressed="false">Low</button>
+              <button type="button" class="budget-btn is-active" data-budget="medium" aria-pressed="true">Medium</button>
+              <button type="button" class="budget-btn" data-budget="high" aria-pressed="false">High</button>
+            </div>
+            <p class="bp-budget-help">Low ≤ ₹300, Medium ₹301–₹600, High above ₹600 for two</p>
+          </div>
+
+          <label class="field">
+            <span>Cuisine</span>
+            <select id="cuisine" name="cuisine">
+              <option>Any</option>
+            </select>
+          </label>
+
+          <div class="field">
+            <div class="rating-row">
+              <label for="min-rating">Minimum rating</label>
+              <span id="rating-value" class="rating-value">3.5</span>
+            </div>
+            <input id="min-rating" name="min_rating" type="range" min="0" max="5" step="0.1" value="3.5">
+            <div class="rating-scale">
+              <span>0.0</span>
+              <span>5.0</span>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Number of votes</span>
+            <select id="vote-range" name="vote_range">
+              <option value="any" selected>Any number of votes</option>
+              <option value="0_50">0–50 votes</option>
+              <option value="51_200">51–200 votes</option>
+              <option value="201_500">201–500 votes</option>
+              <option value="501_1000">501–1,000 votes</option>
+              <option value="1001_plus">1,001 or more votes</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Additional preferences</span>
+            <textarea id="additional" name="additional_preferences" rows="3" maxlength="500" placeholder="Optional notes such as family-friendly or quick service"></textarea>
+            <span id="notes-count" class="notes-count">0 / 500</span>
+          </label>
+
+          <button id="submit" class="recommend" type="submit">Recommend</button>
+        </form>
+      </aside>
+
+      <section id="results" class="results" aria-live="polite">
+        <div class="bp-idle">
+          <p class="bp-eyebrow">Ready when you are</p>
+          <h2>Five restaurants, ranked for your table</h2>
+          <p>Set location, budget, cuisine, rating, and votes, then press Recommend.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

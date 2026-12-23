@@ -25,6 +25,9 @@ from src.config import (
     EXTRA_PREFERENCE_CAP,
     PARQUET_PATH,
     VOCABULARY_PATH,
+    VOTE_RANGE_CHOICES,
+    VOTE_RANGE_KEY_BY_LABEL,
+    VOTE_RANGE_LABEL_BY_KEY,
 )
 from src.filter import load_restaurants
 from src.models import Preference, RecommendationCard, RecommendationResult
@@ -33,7 +36,9 @@ from src.recommend import recommend
 
 ANY_LOCATION = "Any locality in Bangalore"
 ANY_CUISINE = "Any"
+ANY_VOTES = VOTE_RANGE_LABEL_BY_KEY["any"]
 BUDGET_OPTIONS = ("Low", "Medium", "High")
+VOTE_RANGE_OPTIONS = [label for _, label in VOTE_RANGE_CHOICES]
 RELAXATION_LABELS = {
     "cuisine": "cuisine",
     "budget": "budget",
@@ -718,13 +723,14 @@ def empty_state_message(preference: Preference, result: RecommendationResult) ->
         f"budget {preference.budget}",
         f"cuisine {cuisine}",
         f"minimum rating {preference.min_rating:.1f}",
+        f"vote range {VOTE_RANGE_LABEL_BY_KEY.get(preference.vote_range, preference.vote_range)}",
     ]
     if result.relaxations:
         tried.append(f"relaxations {_relaxation_phrase(result.relaxations)}")
     return (
         "No restaurants matched after trying "
         + "; ".join(tried)
-        + ". Lower the minimum rating or pick another cuisine."
+        + ". Lower the minimum rating, pick another cuisine, or choose a wider vote range."
     )
 
 
@@ -832,6 +838,7 @@ def main() -> None:
                 step=0.1,
                 format="%.1f",
             )
+            vote_label = st.selectbox("Number of votes", VOTE_RANGE_OPTIONS, index=0)
             additional = st.text_area(
                 "Additional preferences",
                 value="",
@@ -849,6 +856,7 @@ def main() -> None:
             budget=budget,
             cuisine=cuisine,
             min_rating=min_rating,
+            vote_range=VOTE_RANGE_KEY_BY_LABEL.get(vote_label, "any"),
             additional_preferences=additional,
         )
         with right:
@@ -868,7 +876,7 @@ def main() -> None:
                 <div class="bp-idle">
                   <p class="bp-eyebrow">Ready when you are</p>
                   <h2>Five restaurants, ranked for your table</h2>
-                  <p>Set location, budget, cuisine, and rating, then press Recommend.</p>
+                  <p>Set location, budget, cuisine, rating, and votes, then press Recommend.</p>
                 </div>
                 """,
                 unsafe_allow_html=True,

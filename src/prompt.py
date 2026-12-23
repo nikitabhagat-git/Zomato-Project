@@ -52,6 +52,7 @@ def build_messages(preference: Preference, outcome: FilterOutcome) -> list[dict[
             "budget": preference.budget,
             "cuisine": preference.cuisine,
             "min_rating": preference.min_rating,
+            "vote_range": preference.vote_range,
         },
         "relaxations_applied": relaxations,
         "candidates": [candidate_payload(card) for card in outcome.candidates],

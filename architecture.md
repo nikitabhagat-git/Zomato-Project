@@ -5,7 +5,7 @@ This document describes how to build the Zomato-style recommender defined in `pr
 ## Design principles
 
 1. **The dataset is the source of truth.** Restaurant name, cuisine, rating, and cost shown to the user always come from cleaned rows. The model writes rankings, explanations, and an optional summary. It does not invent restaurants or overwrite stored facts.
-2. **Filter first, then generate.** Structured preferences (location, budget, cuisine, minimum rating) are applied in code. Only the surviving candidates are placed in the prompt.
+2. **Filter first, then generate.** Structured preferences (location, budget, cuisine, minimum rating, vote range) are applied in code. Only the surviving candidates are placed in the prompt.
 3. **Keep the prompt small.** The raw Hugging Face dump is about 51,717 rows and 574 MB, mostly because `reviews_list` and `menu_item` are huge. The working dataset is a slim, deduplicated table. The model sees a capped shortlist, not the full catalog.
 4. **Fail in a useful way.** If the model is slow, returns invalid JSON, or names a restaurant that was not in the shortlist, the UI still shows the filtered restaurants ranked by rating and votes, with a short note that AI explanations are unavailable.
 5. **One process is enough.** This is a single-user course application: a Python UI, a recommendation pipeline, and an LLM client. There is no separate database server.
@@ -114,6 +114,7 @@ The form collects:
 | Budget | low / medium / high | Mapped through the bands above |
 | Cuisine | Select from the vocabulary, plus “Any” | Case-insensitive substring match against the cuisine list. “Chinese” matches `North Indian, Chinese` |
 | Minimum rating | Slider from 0.0 to 5.0, step 0.1, default 3.5 | `rating >= minimum` |
+| Number of votes | Dropdown of vote ranges, default “Any number of votes” | Inclusive match on `votes`. Closed bands keep both ends. “1,001 or more votes” keeps `votes >= 1001`. The range is never dropped during relaxation |
 | Additional preferences | Free text, optional | Not used as a hard filter. Passed to the model so it can weigh family seating, quick service, buffets, delivery, and similar intent using `rest_type`, `dish_liked`, and the yes/no flags |
 | Result count | Fixed at 5 | Top recommendations to display |
 
@@ -123,7 +124,7 @@ Empty structured filters mean “do not constrain that field”. An empty additi
 
 Given a preference object and the cleaned table:
 
-1. Apply location, budget band, cuisine, and minimum rating.
+1. Apply location, budget band, cuisine, minimum rating, and vote range. Vote range stays in force if later steps relax cuisine, budget, or location.
 2. If the candidate count is zero, relax in this order and record what was relaxed so the UI can say so:
    1. Drop the cuisine constraint.
    2. Widen budget by one adjacent band (low also allows medium; high also allows medium; medium allows both neighbors).
@@ -187,7 +188,7 @@ One Streamlit page:
 4. Status line: how many rows matched, and whether any filter was relaxed.
 5. Optional summary paragraph.
 6. Five cards. Each card shows, in this order: rank, restaurant name, cuisine, rating (with vote count), estimated cost for two, locality, and the AI explanation.
-7. Empty state when every relaxation still matches nothing: tell the user which filters were tried and ask them to lower the minimum rating or pick another cuisine.
+7. Empty state when every relaxation still matches nothing: tell the user which filters were tried and ask them to lower the minimum rating, pick another cuisine, or choose a wider vote range.
 
 The cleaned table is loaded once per process with Streamlit’s cache so slider changes do not re-read Parquet.
 

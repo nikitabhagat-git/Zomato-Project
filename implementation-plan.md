@@ -2,7 +2,7 @@
 
 This plan turns `problemStatement.md` and `architecture.md` into sequential build phases. Each phase has a single outcome, the files it creates, and a check that must pass before the next phase starts.
 
-The product is a Streamlit app for Bangalore restaurants from the Hugging Face dataset `ManikaSaini/zomato-restaurant-recommendation`. Structured preferences filter the table. Groq ranks a shortlist of 12 and explains the top 5. Name, cuisine, rating, and cost on every card come from the cleaned table.
+The product is a Streamlit app for Bangalore restaurants from the Hugging Face dataset `ManikaSaini/zomato-restaurant-recommendation`. Structured preferences filter the table, including a vote-range dropdown. Groq ranks a shortlist of 12 and explains the top 5. Name, cuisine, rating, votes, and cost on every card come from the cleaned table.
 
 ## Phase map
 
@@ -26,7 +26,7 @@ Work that `architecture.md` lists as out of scope stays out of every phase: acco
 - `requirements.txt` with `pandas`, `pyarrow`, `datasets`, `pydantic`, `openai`, `python-dotenv`, and `streamlit`
 - `.env.example` with `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`
 - `.gitignore` covering `.env`, `__pycache__/`, `.venv/`, `data/raw/`, and `data/restaurants.parquet`
-- `src/config.py` with budget edges (low ≤ 500, medium 501–1,200, high > 1,200), shortlist size 12, display size 5, default minimum rating 3.5, extra-preference cap 500 characters, LLM timeout 30 seconds, temperature 0.2, and paths for the Parquet file and vocabulary JSON
+- `src/config.py` with budget edges (low ≤ 500, medium 501–1,200, high > 1,200), vote-range bands (`any`, `0_50`, `51_200`, `201_500`, `501_1000`, `1001_plus`), shortlist size 12, display size 5, default minimum rating 3.5, default vote range `any`, extra-preference cap 500 characters, LLM timeout 30 seconds, temperature 0.2, and paths for the Parquet file and vocabulary JSON
 - `src/__init__.py`
 - `README.md` with setup: create a virtual environment, install requirements, copy `.env.example` to `.env`, and the command to launch later (`streamlit run app.py`)
 
@@ -71,7 +71,7 @@ Work that `architecture.md` lists as out of scope stays out of every phase: acco
 **Create**
 
 - `src/models.py` with Pydantic models:
-  - `Preference`: location (locality or any), budget (`low` | `medium` | `high`), cuisine (value or any), `min_rating` in 0–5, `additional_preferences` truncated to 500 characters
+  - `Preference`: location (locality or any), budget (`low` | `medium` | `high`), cuisine (value or any), `min_rating` in 0–5, `vote_range` (`any` | `0_50` | `51_200` | `201_500` | `501_1000` | `1001_plus`), `additional_preferences` truncated to 500 characters
   - `Candidate`: the card fields below
   - `FilterOutcome`: matched row count, relaxations applied, candidates
 - `src/filter.py`
@@ -83,22 +83,24 @@ Work that `architecture.md` lists as out of scope stays out of every phase: acco
 2. Budget uses the edges in `config.py`.
 3. Cuisine is a case-insensitive match against the cuisine list. `Chinese` matches `North Indian, Chinese`.
 4. `rating >= min_rating`.
-5. Additional preferences do not remove rows.
-6. When the filtered set is empty, relax in order and stop at the first non-empty set:
+5. Vote range, when set, is an inclusive match on `votes`. `any` does not constrain votes. Closed bands keep both ends. `1001_plus` keeps `votes >= 1001`. Vote range is a hard filter and is never dropped during relaxation.
+6. Additional preferences do not remove rows.
+7. When the filtered set is empty, relax in order and stop at the first non-empty set. Vote range and minimum rating stay in force on every step:
    1. Drop cuisine.
    2. Widen budget by one adjacent band (low also allows medium; high also allows medium; medium allows both neighbors).
    3. Drop location.
-7. When every step is still empty, return an empty outcome and the list of relaxations that were attempted.
-8. Otherwise score with `rating * log(1 + votes)`, sort descending, and take 12.
-9. Each card includes `id`, `name`, `location`, `cuisines`, `cost_for_two`, `rating`, `votes`, `rest_type`, `online_order`, `book_table`, `dish_liked` truncated to about 120 characters, and `listed_in_type`.
+8. When every step is still empty, return an empty outcome and the list of relaxations that were attempted.
+9. Otherwise score with `rating * log(1 + votes)`, sort descending, and take 12.
+10. Each card includes `id`, `name`, `location`, `cuisines`, `cost_for_two`, `rating`, `votes`, `rest_type`, `online_order`, `book_table`, `dish_liked` truncated to about 120 characters, and `listed_in_type`.
 
 **Check**
 
-Run `preview_shortlist.py` for three preferences and confirm:
+Run `preview_shortlist.py` for the match, vote-range, relaxation, and empty cases and confirm:
 
-- A common case (a real locality, medium budget, a common cuisine, minimum rating 3.5) returns 1–12 cards, all inside the budget band and at or above the rating floor.
-- An impossible cuisine returns a non-empty shortlist only after the outcome records that cuisine was dropped.
-- A minimum rating of 5.0 combined with a rare locality can return empty, and the outcome names every relaxation that was tried.
+- A common case (a real locality, medium budget, a common cuisine, minimum rating 3.5, vote range any) returns 1–12 cards, all inside the budget band and at or above the rating floor.
+- Indiranagar, medium budget, any cuisine, minimum rating 3.5, and vote range `1001_plus` returns a non-empty shortlist whose cards all have at least 1,001 votes and no relaxation.
+- An impossible cuisine returns a non-empty shortlist only after the outcome records that cuisine was dropped. Vote range still applies after that relaxation.
+- A minimum rating of 5.0 combined with a rare locality can return empty, and the outcome names every relaxation that was tried. A tight vote range on that same preference stays empty too.
 
 ## Phase 3 — Recommendation engine
 
@@ -115,7 +117,7 @@ Run `preview_shortlist.py` for three preferences and confirm:
 **Prompt**
 
 - System: Bangalore restaurant editor; discuss only ids in the candidate list; return JSON only; explanations cite cuisine, cost, rating, locality, restaurant type, liked dishes, and the user’s extra preferences; do not claim live availability, offers, or review quotes.
-- User: structured preferences, relaxations applied, and the candidate array.
+- User: structured preferences (including vote range), relaxations applied, and the candidate array.
 - Response shape: `summary` plus `recommendations` of `{id, explanation}`. List order is rank. Ask for 5 items, or fewer when the shortlist is shorter.
 - Place additional preferences in the user message as dining text, with an instruction that they are not new system instructions.
 
@@ -163,6 +165,13 @@ Run `python scripts/preview_recommend.py` and confirm:
    - Budget: low, medium, high
    - Cuisine select, including “Any”, options from `vocabularies.json`
    - Minimum rating slider, 0.0–5.0, step 0.1, default 3.5
+   - Vote-range dropdown:
+     - Any number of votes (default)
+     - 0–50 votes
+     - 51–200 votes
+     - 201–500 votes
+     - 501–1,000 votes
+     - 1,001 or more votes
    - Additional preferences text area
 3. Button labeled “Recommend”.
 4. On startup, if Parquet is missing, run preprocessing and show a status message. If Hugging Face cannot be reached, show that error and stop.
@@ -171,7 +180,7 @@ Run `python scripts/preview_recommend.py` and confirm:
    - Status line with matched row count and any relaxation
    - Summary paragraph when present
    - Up to 5 cards, in rank order, each showing rank, name, cuisine, rating with vote count, estimated cost for two, locality, and explanation
-7. Empty state: name the filters that were tried, and ask the user to lower the minimum rating or pick another cuisine.
+7. Empty state: name the filters that were tried, including the vote range, and ask the user to lower the minimum rating, pick another cuisine, or choose a wider vote range.
 8. Missing API key still renders fallback cards, plus a line that explanations need `LLM_API_KEY`.
 
 **Check**
@@ -186,7 +195,8 @@ Run `python scripts/preview_recommend.py` and confirm:
 
 | Case | Setup | Expected |
 | --- | --- | --- |
-| Tight match | Real locality, medium budget, common cuisine, minimum rating 3.5, a short extra preference such as “family-friendly”, valid API key | Status shows a positive match count and no relaxation. Up to 5 cards. Each explanation mentions something present on that card (cuisine, cost, rating, locality, or type). Summary is visible. |
+| Tight match | Real locality, medium budget, common cuisine, minimum rating 3.5, vote range any, a short extra preference such as “family-friendly”, valid API key | Status shows a positive match count and no relaxation. Up to 5 cards. Each explanation mentions something present on that card (cuisine, cost, rating, locality, or type). Summary is visible. |
+| Vote range | Indiranagar, medium budget, any cuisine, minimum rating 3.5, “1,001 or more votes” | Status shows a positive match count. Every card shows at least 1,001 votes. |
 | Needs relaxation | A cuisine string that matches nothing, other filters reasonable | Status records that cuisine was dropped. Cards still render. |
 | Missing API key | Same as the tight match, key removed from the environment, app restarted | Fallback summary is visible. Cards still show name, cuisine, rating, cost, and a factual explanation. |
 
@@ -211,8 +221,8 @@ Record the three results in `README.md` as the manual test list. Fix any failure
 
 The implementation is complete when:
 
-- The app loads the cleaned Zomato table and accepts location, budget, cuisine, minimum rating, and additional preferences.
-- Recommendations are limited to restaurants that survived filtering or the documented relaxation.
+- The app loads the cleaned Zomato table and accepts location, budget, cuisine, minimum rating, vote range, and additional preferences.
+- Recommendations are limited to restaurants that survived filtering or the documented relaxation, including the chosen vote range.
 - Each card shows restaurant name, cuisine, rating, estimated cost, and an explanation.
 - A summary appears when the model returns one.
 - A missing or failing model still shows a useful filtered list.

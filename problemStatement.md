@@ -28,6 +28,7 @@ Collect user preferences:
 - **Budget** — low, medium, or high
 - **Cuisine** — for example, Italian or Chinese
 - **Minimum rating**
+- **Number of votes** — a dropdown of vote-count ranges
 - **Additional preferences** — for example, family-friendly or quick service
 
 ### 3. Integration layer
@@ -65,7 +66,7 @@ Load and preprocess
         │
         ▼
 User preferences
-(location, budget, cuisine, minimum rating, extra preferences)
+(location, budget, cuisine, minimum rating, vote range, extra preferences)
         │
         ▼
 Filter restaurants and build a structured LLM prompt
