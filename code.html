@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bangalore Picks — Fallback</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#09080A",
+            saffron: "#F0A15A",
+            cream: "#F6F1E8",
+            mute: "#B7B0A4",
+            mint: "#8FDBB0",
+            amber: "#E8B86D",
+          },
+          fontFamily: {
+            display: ["Fraunces", "serif"],
+            body: ["Inter", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #09080A;
+      --panel: rgba(18, 16, 20, 0.72);
+      --line: rgba(255, 232, 204, 0.12);
+      --saffron: #F0A15A;
+      --cream: #F6F1E8;
+      --mute: #B7B0A4;
+      --mint: #8FDBB0;
+    }
+    body {
+      min-height: 100vh;
+      background: #09080A;
+      color: var(--cream);
+      font-family: Inter, sans-serif;
+    }
+    .aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 50% at 8% -8%, rgba(245, 185, 68, 0.28), transparent 55%),
+        radial-gradient(ellipse 55% 42% at 92% 4%, rgba(184, 110, 0, 0.22), transparent 52%),
+        radial-gradient(ellipse 48% 38% at 78% 92%, rgba(240, 161, 90, 0.14), transparent 58%),
+        radial-gradient(ellipse 40% 30% at 18% 88%, rgba(143, 219, 176, 0.08), transparent 55%),
+        #09080A;
+    }
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,244,226,.08);
+      backdrop-filter: blur(22px);
+    }
+    .title {
+      font-family: Fraunces, serif;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #FFF6E8 0%, #F0A15A 72%, #C47832 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .card {
+      position: relative;
+      overflow: hidden;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(240, 161, 90, 0.42);
+      box-shadow: 0 24px 50px rgba(240, 161, 90, 0.12), inset 0 1px 0 rgba(255,244,226,.1);
+    }
+    .rank {
+      background: linear-gradient(180deg, #FFD08A 0%, #F0A15A 100%);
+      box-shadow: 0 0 18px rgba(240, 161, 90, 0.35);
+    }
+    .chip {
+      border-radius: 9999px;
+      background: rgba(255, 244, 226, 0.05);
+      border: 1px solid rgba(255, 232, 204, 0.12);
+    }
+    .chip-rating {
+      color: var(--mint);
+      border-color: rgba(143, 219, 176, 0.28);
+      background: rgba(143, 219, 176, 0.08);
+    }
+    .recommend {
+      position: relative;
+      overflow: hidden;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #FFD08A 0%, #F0A15A 100%);
+      box-shadow: 0 10px 28px rgba(240, 161, 90, 0.28);
+    }
+    .recommend::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.45) 48%, transparent 72%);
+      transform: translateX(-120%);
+      animation: shimmer 2.8s ease-in-out infinite;
+    }
+    @keyframes shimmer {
+      0%, 55% { transform: translateX(-120%); }
+      80%, 100% { transform: translateX(120%); }
+    }
+    select, textarea {
+      background: rgba(12, 10, 12, 0.55) !important;
+      border: 1px solid var(--line) !important;
+      color: var(--cream) !important;
+      border-radius: 12px;
+      color-scheme: dark;
+    }
+    select option {
+      background: #161218;
+      color: #F6F1E8;
+    }
+    textarea::placeholder {
+      color: var(--mute);
+    }
+    input[type="range"] { accent-color: #F0A15A; }
+    @media (prefers-reduced-motion: reduce) {
+      .recommend::after { animation: none; }
+      .card { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="relative z-10 max-w-6xl mx-auto px-6 py-8 flex flex-col gap-6">
+    <header class="flex flex-col gap-2 pb-2">
+      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-saffron">Bangalore dining</p>
+      <h1 class="title text-5xl leading-none">Bangalore Picks</h1>
+      <p class="text-[15px] leading-[22px] text-mute max-w-xl">Recommendations from the Bangalore Zomato dataset</p>
+    </header>
+
+    <main class="flex flex-col lg:flex-row lg:items-start gap-6">
+      <aside class="glass w-full lg:w-[360px] lg:shrink-0 lg:sticky lg:top-6 p-5">
+        <form class="flex flex-col gap-4" onsubmit="return false;">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-saffron">Preferences</p>
+            <h2 class="font-display text-2xl mt-1">Find a table</h2>
+          </div>
+
+          <label class="flex flex-col gap-2">
+            <span class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Location</span>
+            <select class="w-full px-3 py-2 text-sm focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron">
+              <option selected>Any locality in Bangalore</option>
+              <option>Indiranagar</option>
+              <option>Koramangala</option>
+              <option>Jayanagar</option>
+              <option>Malleshwaram</option>
+              <option>Residency Road</option>
+              <option>Basavanagudi</option>
+            </select>
+          </label>
+
+          <div class="flex flex-col gap-2">
+            <span class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Budget</span>
+            <div role="group" aria-label="Budget for two" class="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
+              <button type="button" data-budget="Low" aria-pressed="false" class="budget-btn rounded-lg px-3 py-2 text-sm text-mute">Low</button>
+              <button type="button" data-budget="Medium" aria-pressed="true" class="budget-btn rounded-lg px-3 py-2 text-sm font-semibold text-[#1A1008] bg-gradient-to-b from-[#FFD08A] to-[#F0A15A]">Medium</button>
+              <button type="button" data-budget="High" aria-pressed="false" class="budget-btn rounded-lg px-3 py-2 text-sm text-mute">High</button>
+            </div>
+            <p class="text-xs text-mute">Low ≤ ₹300, Medium ₹301–600, High above ₹600 for two</p>
+          </div>
+
+          <label class="flex flex-col gap-2">
+            <span class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Cuisine</span>
+            <select class="w-full px-3 py-2 text-sm focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron">
+              <option selected>Any</option>
+              <option>North Indian</option>
+              <option>South Indian</option>
+              <option>Chinese</option>
+              <option>Italian</option>
+              <option>Continental</option>
+              <option>Biryani</option>
+            </select>
+          </label>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <label for="rating-slider-fallback" class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Minimum rating</label>
+              <span id="rating-value-fallback" class="text-sm font-semibold tabular-nums text-saffron">3.5</span>
+            </div>
+            <input id="rating-slider-fallback" type="range" min="0.0" max="5.0" step="0.1" value="3.5" class="w-full cursor-pointer">
+            <div class="flex justify-between text-xs text-mute tabular-nums">
+              <span>0.0</span><span>5.0</span>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-2">
+            <span class="text-xs font-semibold uppercase tracking-[0.08em] text-mute">Additional preferences</span>
+            <textarea id="notes-input-fallback" rows="3" maxlength="500" placeholder="Optional notes such as family-friendly or quick service" class="w-full px-3 py-2 text-sm resize-none placeholder:text-mute focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron"></textarea>
+            <span id="notes-count-fallback" class="text-xs text-mute text-right tabular-nums">0 / 500</span>
+          </label>
+
+          <button type="submit" class="recommend w-full py-3 font-bold text-[#1A1008]">Recommend</button>
+        </form>
+      </aside>
+
+      <section class="flex-1 min-w-0 flex flex-col gap-4" aria-label="Recommended restaurants with fallback notice">
+        <div class="glass p-5">
+          <p class="text-base font-semibold">Matched 48 restaurants.</p>
+        </div>
+        <div role="status" class="rounded-2xl border border-amber/40 bg-[#301c08]/70 px-4 py-3 text-sm text-amber">
+          Explanations need LLM_API_KEY.
+        </div>
+
+        <article class="glass card p-5 flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <span class="rank inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-[#1A1008]">1</span>
+            <div>
+              <h2 class="font-display text-[22px] leading-7">Toit</h2>
+              <p class="text-sm text-mute mt-1">Italian, North Indian, Continental</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="chip chip-rating px-2.5 py-1 font-semibold">4.6 · 2,140 votes</span>
+            <span class="chip px-2.5 py-1">Estimated cost for two: ₹1,200</span>
+            <span class="chip px-2.5 py-1">Indiranagar</span>
+          </div>
+          <p class="text-[15px] leading-[23px] text-[#D4CDC2]">Ranked by 4.6 rating across 2,140 votes within the ₹301–600 medium budget in Indiranagar.</p>
+        </article>
+
+        <article class="glass card p-5 flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <span class="rank inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-[#1A1008]">2</span>
+            <div>
+              <h2 class="font-display text-[22px] leading-7">Mavalli Tiffin Rooms (MTR)</h2>
+              <p class="text-sm text-mute mt-1">South Indian</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="chip chip-rating px-2.5 py-1 font-semibold">4.5 · 3,480 votes</span>
+            <span class="chip px-2.5 py-1">Estimated cost for two: ₹600</span>
+            <span class="chip px-2.5 py-1">Lalbagh Road</span>
+          </div>
+          <p class="text-[15px] leading-[23px] text-[#D4CDC2]">Ranked by 4.5 rating across 3,480 votes within the ₹301–600 medium budget in Lalbagh Road.</p>
+        </article>
+
+        <article class="glass card p-5 flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <span class="rank inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-[#1A1008]">3</span>
+            <div>
+              <h2 class="font-display text-[22px] leading-7">Truffles</h2>
+              <p class="text-sm text-mute mt-1">American, Burger, Cafe</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="chip chip-rating px-2.5 py-1 font-semibold">4.4 · 4,120 votes</span>
+            <span class="chip px-2.5 py-1">Estimated cost for two: ₹900</span>
+            <span class="chip px-2.5 py-1">Koramangala</span>
+          </div>
+          <p class="text-[15px] leading-[23px] text-[#D4CDC2]">Ranked by 4.4 rating across 4,120 votes within the ₹301–600 medium budget in Koramangala.</p>
+        </article>
+
+        <article class="glass card p-5 flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <span class="rank inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-[#1A1008]">4</span>
+            <div>
+              <h2 class="font-display text-[22px] leading-7">Meghana Foods</h2>
+              <p class="text-sm text-mute mt-1">Biryani, Andhra, North Indian</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="chip chip-rating px-2.5 py-1 font-semibold">4.3 · 5,290 votes</span>
+            <span class="chip px-2.5 py-1">Estimated cost for two: ₹700</span>
+            <span class="chip px-2.5 py-1">Residency Road</span>
+          </div>
+          <p class="text-[15px] leading-[23px] text-[#D4CDC2]">Ranked by 4.3 rating across 5,290 votes within the ₹301–600 medium budget in Residency Road.</p>
+        </article>
+
+        <article class="glass card p-5 flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <span class="rank inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-[#1A1008]">5</span>
+            <div>
+              <h2 class="font-display text-[22px] leading-7">Vidyarthi Bhavan</h2>
+              <p class="text-sm text-mute mt-1">South Indian</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="chip chip-rating px-2.5 py-1 font-semibold">4.4 · 2,860 votes</span>
+            <span class="chip px-2.5 py-1">Estimated cost for two: ₹550</span>
+            <span class="chip px-2.5 py-1">Basavanagudi</span>
+          </div>
+          <p class="text-[15px] leading-[23px] text-[#D4CDC2]">Ranked by 4.4 rating across 2,860 votes within the ₹301–600 medium budget in Basavanagudi.</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var slider = document.getElementById("rating-slider-fallback");
+      var ratingValue = document.getElementById("rating-value-fallback");
+      if (slider && ratingValue) {
+        slider.addEventListener("input", function () {
+          ratingValue.textContent = Number(slider.value).toFixed(1);
+        });
+      }
+
+      var notesInput = document.getElementById("notes-input-fallback");
+      var notesCount = document.getElementById("notes-count-fallback");
+      if (notesInput && notesCount) {
+        notesInput.addEventListener("input", function () {
+          notesCount.textContent = notesInput.value.length + " / 500";
+        });
+      }
+
+      var budgetButtons = document.querySelectorAll(".budget-btn");
+      budgetButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          budgetButtons.forEach(function (b) {
+            b.setAttribute("aria-pressed", "false");
+            b.className = "budget-btn rounded-lg px-3 py-2 text-sm text-mute";
+          });
+          btn.setAttribute("aria-pressed", "true");
+          btn.className = "budget-btn rounded-lg px-3 py-2 text-sm font-semibold text-[#1A1008] bg-gradient-to-b from-[#FFD08A] to-[#F0A15A]";
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

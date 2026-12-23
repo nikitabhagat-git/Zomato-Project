@@ -1,0 +1,7 @@
+pandas
+pyarrow
+datasets
+pydantic
+openai
+python-dotenv
+streamlit
